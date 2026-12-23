@@ -1,0 +1,28 @@
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -8523,6 +8523,8 @@
+     take_aarch32_exception(env, ARM_CPU_MODE_HYP, mask, 0, addr);
+ }
+ 
++bool arm_swift_timer;
++
+ static void arm_cpu_do_interrupt_aarch32(CPUState *cs)
+ {
+     ARMCPU *cpu = ARM_CPU(cs);
+@@ -8624,7 +8626,7 @@
+         break;
+     case EXCP_IRQ:
+         new_mode = ARM_CPU_MODE_IRQ;
+-        addr = 0x18;
++        addr = arm_swift_timer ? 0x1c : 0x18;
+         /* Disable IRQ and imprecise data aborts.  */
+         mask = CPSR_A | CPSR_I;
+         offset = 4;
+--- a/hw/arm/meson.build
++++ b/hw/arm/meson.build
+@@ -1,4 +1,5 @@
+ arm_ss = ss.source_set()
++arm_ss.add(files('a6.c'))
+ arm_common_ss = ss.source_set()
+ arm_ss.add(when: 'CONFIG_ARM_VIRT', if_true: files('virt.c'))
+ arm_ss.add(when: 'CONFIG_ACPI', if_true: files('virt-acpi-build.c'))

@@ -1,0 +1,1 @@
+grep -aoE '[A-Za-z0-9_/.+-]+:[0-9]+:[0-9]+: (fatal )?error: .*|^ld: .*|Undefined symbols.*|^  "_.*|make.*\*\*\* \[[^]]*\.(o|h|c|s)\].*' "$1" | sed 's|.*/ios11/||' | cut -c1-230 | sort | uniq -c | sort -rn | head -${2:-80}

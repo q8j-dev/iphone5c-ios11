@@ -1,0 +1,1080 @@
+diff --git a/EXTERNAL_HEADERS/corecrypto/cc_config.h b/EXTERNAL_HEADERS/corecrypto/cc_config.h
+index 044c8e1..c258299 100644
+--- a/EXTERNAL_HEADERS/corecrypto/cc_config.h
++++ b/EXTERNAL_HEADERS/corecrypto/cc_config.h
+@@ -317,7 +317,7 @@
+  #define CCN_ADD1_ASM           0
+  #define CCN_SUB1_ASM           0
+  #define CCN_N_ASM              1
+- #define CCN_SET_ASM            1
++ #define CCN_SET_ASM            0
+  #define CCN_SHIFT_RIGHT_ASM    1
+  #define CCAES_ARM_ASM          1
+  #define CCAES_INTEL_ASM        0
+diff --git a/bsd/conf/files.arm b/bsd/conf/files.arm
+index 0b1712e..c64555b 100644
+--- a/bsd/conf/files.arm
++++ b/bsd/conf/files.arm
+@@ -18,3 +18,4 @@ bsd/dev/arm/sdt_arm.c		optional config_dtrace
+ bsd/dev/arm/munge.c		standard
+ 
+ bsd/kern/bsd_stubs.c		standard
++bsd/kern/skywalk_stubs.c		standard
+diff --git a/bsd/kern/makekdebugevents.py b/bsd/kern/makekdebugevents.py
+index 73b2db4..077bae7 100755
+--- a/bsd/kern/makekdebugevents.py
++++ b/bsd/kern/makekdebugevents.py
+@@ -1,4 +1,4 @@
+-#!/usr/bin/python
++#!/usr/bin/env python3
+ #
+ # This script scans the trace.codes file, containing a mapping of event id to
+ # event name for all events, and writes to stdout a C declaration for a table
+@@ -15,24 +15,24 @@ if (len(sys.argv) < 2):
+ trace_code_file = sys.argv[1]
+ 
+ # regular expression pattern to match <hex_id> <string>
+-id_name_pattern = re.compile('0x([0-9a-fA-F]+)\s+([^\s]*)')
++id_name_pattern = re.compile(r'0x([0-9a-fA-F]+)\s+([^\s]*)')
+ code_table = []
+ 
+ # scan file to generate internal table
+ with open(trace_code_file, 'rt') as codes:
+     for line in codes:
+-	m = id_name_pattern.match(line)
+-	if m:
++        m = id_name_pattern.match(line)
++        if m:
+             code_table += [(int(m.group(1),base=16), m.group(2))]
+ 
+ # emit typedef:
+-print "typedef struct {"
+-print "        uint32_t   id;"
+-print "        const char *name;"
+-print "} kd_event_t;"
++print("typedef struct {")
++print("        uint32_t   id;")
++print("        const char *name;")
++print("} kd_event_t;")
+ # emit structure declaration and sorted initialization:
+-print "kd_event_t kd_events[] = {"
++print("kd_event_t kd_events[] = {")
+ for mapping in sorted(code_table, key=lambda x: x[0]):
+-        print "        {0x%x, \"%s\"}," % mapping
+-print "};"
++        print("        {0x%x, \"%s\"}," % mapping)
++print("};")
+ 
+diff --git a/bsd/kern/skywalk_stubs.c b/bsd/kern/skywalk_stubs.c
+new file mode 100644
+index 0000000..c5d6b18
+--- /dev/null
++++ b/bsd/kern/skywalk_stubs.c
+@@ -0,0 +1,111 @@
++#include <sys/errno.h>
++#include <stddef.h>
++
++int
++kern_channel_advance_slot(void)
++{
++	return ENOTSUP;
++}
++
++void *
++kern_channel_get_next_slot(void)
++{
++	return NULL;
++}
++
++void
++kern_channel_increment_ring_stats(void)
++{
++}
++
++int
++kern_channel_notify(void)
++{
++	return ENOTSUP;
++}
++
++void
++kern_channel_reclaim(void)
++{
++}
++
++void *
++kern_channel_ring_get_context(void)
++{
++	return NULL;
++}
++
++void
++kern_channel_set_slot_properties(void)
++{
++}
++
++void *
++kern_channel_slot_get_context(void)
++{
++	return NULL;
++}
++
++int
++kern_nexus_attr_create(void)
++{
++	return ENOTSUP;
++}
++
++void
++kern_nexus_attr_destroy(void)
++{
++}
++
++int
++kern_nexus_attr_set(void)
++{
++	return ENOTSUP;
++}
++
++int
++kern_nexus_controller_alloc_provider_instance(void)
++{
++	return ENOTSUP;
++}
++
++int
++kern_nexus_controller_create(void)
++{
++	return ENOTSUP;
++}
++
++void
++kern_nexus_controller_destroy(void)
++{
++}
++
++int
++kern_nexus_controller_free_provider_instance(void)
++{
++	return ENOTSUP;
++}
++
++int
++kern_nexus_controller_register_provider(void)
++{
++	return ENOTSUP;
++}
++
++int
++kern_nexus_deregister_domain_provider(void)
++{
++	return ENOTSUP;
++}
++
++void *
++kern_nexus_get_context(void)
++{
++	return NULL;
++}
++
++int
++kern_nexus_register_domain_provider(void)
++{
++	return ENOTSUP;
++}
+diff --git a/bsd/net/if_var.h b/bsd/net/if_var.h
+index 0541857..b7ce03e 100644
+--- a/bsd/net/if_var.h
++++ b/bsd/net/if_var.h
+@@ -670,7 +670,7 @@ struct if_data_internal {
+ 	u_int32_t	ifi_metric;	/* routing metric (external only) */
+ 	u_int32_t	ifi_baudrate;	/* linespeed */
+ 	/* volatile statistics */
+-	u_int64_t	ifi_ipackets;	/* packets received on interface */
++	u_int64_t	ifi_ipackets __attribute__((aligned(8)));	/* packets received on interface */
+ 	u_int64_t	ifi_ierrors;	/* input errors on interface */
+ 	u_int64_t	ifi_opackets;	/* packets sent on interface */
+ 	u_int64_t	ifi_oerrors;	/* output errors on interface */
+diff --git a/bsd/sys/kern_memorystatus.h b/bsd/sys/kern_memorystatus.h
+index 52bce78..822a4dc 100644
+--- a/bsd/sys/kern_memorystatus.h
++++ b/bsd/sys/kern_memorystatus.h
+@@ -367,7 +367,7 @@ typedef struct memorystatus_memlimit_properties {
+ #define P_MEMSTAT_USE_ELEVATED_INACTIVE_BAND 	  0x00010000   /* if set, the process will go into this band & stay there when in the background instead
+ 								  of the aging bands and/or the IDLE band. */
+ 
+-extern void memorystatus_init(void) __attribute__((section("__TEXT, initcode")));
++extern void memorystatus_init(void) __attribute__((section("__TEXT, initcode, regular, pure_instructions")));
+ 
+ extern void memorystatus_init_at_boot_snapshot(void);
+ 
+@@ -460,7 +460,7 @@ typedef struct throttle_interval_t {
+ extern boolean_t memorystatus_freeze_enabled;
+ extern int memorystatus_freeze_wakeup;
+ 
+-extern void memorystatus_freeze_init(void) __attribute__((section("__TEXT, initcode")));
++extern void memorystatus_freeze_init(void) __attribute__((section("__TEXT, initcode, regular, pure_instructions")));
+ extern int  memorystatus_freeze_process_sync(proc_t p);
+ #endif /* CONFIG_FREEZE */
+ 
+diff --git a/bsd/vfs/kpi_vfs.c b/bsd/vfs/kpi_vfs.c
+index 0608669..f88f658 100644
+--- a/bsd/vfs/kpi_vfs.c
++++ b/bsd/vfs/kpi_vfs.c
+@@ -5419,6 +5419,19 @@ VNOP_COPYFILE(struct vnode *fvp, struct vnode *tdvp, struct vnode *tvp, struct c
+ 	return (_err);
+ }
+ 
++#if defined(ARM_BOARD_CONFIG_S5L8950X)
++static int
++vnode_attr_authorize_dir_clone_noflags(struct vnode_attr *vap, kauth_action_t action,
++    struct vnode_attr *dvap, vnode_t sdvp, mount_t mp, dir_clone_authorizer_op_t op,
++    vfs_context_t ctx, void *reserved)
++{
++	return vnode_attr_authorize_dir_clone(vap, action, dvap, sdvp, mp, op, 0, ctx, reserved);
++}
++#define DIR_CLONE_AUTHORIZER ((void *)vnode_attr_authorize_dir_clone_noflags)
++#else
++#define DIR_CLONE_AUTHORIZER vnode_attr_authorize_dir_clone
++#endif
++
+ #if 0
+ struct vnop_clonefile_args {
+ 	struct vnodeop_desc *a_desc;
+@@ -5460,7 +5473,7 @@ VNOP_CLONEFILE(vnode_t fvp, vnode_t dvp, vnode_t *vpp,
+ 	a.a_context = ctx;
+ 
+ 	if (vnode_vtype(fvp) == VDIR)
+-		a.a_dir_clone_authorizer = vnode_attr_authorize_dir_clone;
++		a.a_dir_clone_authorizer = DIR_CLONE_AUTHORIZER;
+ 	else
+ 		a.a_dir_clone_authorizer = NULL;
+ 
+diff --git a/config/MASTER b/config/MASTER
+index 2fa1589..2464267 100644
+--- a/config/MASTER
++++ b/config/MASTER
+@@ -735,3 +735,5 @@ options		CONFIG_REQUIRES_U32_MUNGING	# incoming U32 argument structures must be
+ #
+ options		COPYOUT_SHIM			# Shim for copyout memory analysis via kext #<copyout_shim>
+ 
++
++options		CONFIG_EMBEDDED			# <config_embedded>
+diff --git a/config/MASTER.arm b/config/MASTER.arm
+index b534c35..3437e5c 100644
+--- a/config/MASTER.arm
++++ b/config/MASTER.arm
+@@ -62,9 +62,9 @@
+ #  VM_DEV =         [ VM_BASE dynamic_codesigning ]
+ #  VM_DEBUG =       [ VM_BASE dynamic_codesigning ]
+ #  SECURITY =       [ config_macf ]
+-#  RELEASE =        [ KERNEL_RELEASE BSD_RELEASE FILESYS_RELEASE SKYWALK_RELEASE NETWORKING PF MULTIPATH VPN IOKIT_RELEASE LIBKERN_RELEASE PERF_DBG_RELEASE MACH_RELEASE SCHED_RELEASE VM_RELEASE SECURITY ]
+-#  DEVELOPMENT =    [ KERNEL_DEV     BSD_DEV     FILESYS_DEV NFS SKYWALK_DEV     NETWORKING PF MULTIPATH VPN IOKIT_DEV     LIBKERN_DEV     PERF_DBG_DEV     MACH_DEV     SCHED_DEV     VM_DEV     SECURITY ]
+-#  DEBUG =          [ KERNEL_DEBUG   BSD_DEBUG   FILESYS_DEBUG   SKYWALK_DEBUG   NETWORKING PF MULTIPATH VPN IOKIT_DEBUG   LIBKERN_DEBUG   PERF_DBG_DEBUG   MACH_DEBUG   SCHED_DEBUG   VM_DEBUG   SECURITY ]
++#  RELEASE =        [ KERNEL_RELEASE BSD_RELEASE FILESYS_RELEASE NETWORKING PF MULTIPATH VPN IOKIT_RELEASE LIBKERN_RELEASE PERF_DBG_RELEASE MACH_RELEASE SCHED_RELEASE VM_RELEASE SECURITY ]
++#  DEVELOPMENT =    [ KERNEL_DEV     BSD_DEV     FILESYS_DEV NFS NETWORKING PF MULTIPATH VPN IOKIT_DEV     LIBKERN_DEV     PERF_DBG_DEV     MACH_DEV     SCHED_DEV     VM_DEV     SECURITY ]
++#  DEBUG =          [ KERNEL_DEBUG   BSD_DEBUG   FILESYS_DEBUG   NETWORKING PF MULTIPATH VPN IOKIT_DEBUG   LIBKERN_DEBUG   PERF_DBG_DEBUG   MACH_DEBUG   SCHED_DEBUG   VM_DEBUG   SECURITY ]
+ #
+ ######################################################################
+ #
+diff --git a/iokit/IOKit/IOMapper.h b/iokit/IOKit/IOMapper.h
+index 4fe1ccf..705228c 100644
+--- a/iokit/IOKit/IOMapper.h
++++ b/iokit/IOKit/IOMapper.h
+@@ -72,6 +72,9 @@ protected:
+ #ifdef XNU_KERNEL_PRIVATE
+     uint64_t   __reservedA[6];
+     kern_allocation_name_t fAllocName;
++#ifndef __LP64__
++    uint32_t   __reservedC;
++#endif
+     uint32_t   __reservedB;
+     uint32_t   fPageSize;
+ #else
+diff --git a/iokit/IOKit/IOMemoryDescriptor.h b/iokit/IOKit/IOMemoryDescriptor.h
+index 0572ef5..4611cbe 100644
+--- a/iokit/IOKit/IOMemoryDescriptor.h
++++ b/iokit/IOKit/IOMemoryDescriptor.h
+@@ -276,21 +276,11 @@ protected:
+ #ifdef XNU_KERNEL_PRIVATE
+ public:
+     struct IOMemoryReference *	_memRef;
+-    vm_tag_t _kernelTag;
+-    vm_tag_t _userTag;
+-    int16_t _dmaReferences;
+-    uint16_t _internalFlags;
+-    kern_allocation_name_t _mapName;
+ protected:
+ #else /* XNU_KERNEL_PRIVATE */
+     void *      	__iomd_reserved5;
+-    uint16_t		__iomd_reserved1[4];
+-    uintptr_t		__iomd_reserved2;
+ #endif /* XNU_KERNEL_PRIVATE */
+ 
+-    uintptr_t		__iomd_reserved3;
+-    uintptr_t		__iomd_reserved4;
+-
+ #ifndef __LP64__
+     IODirection         _direction;        /* use _flags instead */
+ #endif /* !__LP64__ */
+diff --git a/iokit/Kernel/IOKitKernelInternal.h b/iokit/Kernel/IOKitKernelInternal.h
+index 85507aa..894a170 100644
+--- a/iokit/Kernel/IOKitKernelInternal.h
++++ b/iokit/Kernel/IOKitKernelInternal.h
+@@ -178,6 +178,8 @@ struct IOMemoryDescriptorReserved {
+     uint64_t                      kernReserved[4];
+     vm_tag_t                      kernelTag;
+     vm_tag_t                      userTag;
++    int16_t                       dmaReferences;
++    kern_allocation_name_t        mapName;
+ };
+ 
+ struct iopa_t
+diff --git a/iokit/Kernel/IOMemoryDescriptor.cpp b/iokit/Kernel/IOMemoryDescriptor.cpp
+index 3b59323..b994434 100644
+--- a/iokit/Kernel/IOMemoryDescriptor.cpp
++++ b/iokit/Kernel/IOMemoryDescriptor.cpp
+@@ -1517,7 +1517,7 @@ IOGeneralMemoryDescriptor::initWithOptions(void *	buffers,
+     _direction             = (IODirection) (_flags & kIOMemoryDirectionMask);
+ #endif /* !__LP64__ */
+ 
+-    _dmaReferences = 0;
++    if (reserved) reserved->dmaReferences = 0;
+     __iomd_reservedA = 0;
+     __iomd_reservedB = 0;
+     _highestPage = 0;
+@@ -1698,9 +1698,10 @@ IOGeneralMemoryDescriptor::initWithOptions(void *	buffers,
+             dataP->fPageCnt = _pages;
+ 
+             if (((_task != kernel_task) || (kIOMemoryBufferPageable & _flags))
+-	      && (VM_KERN_MEMORY_NONE == _kernelTag))
++	      && (VM_KERN_MEMORY_NONE == (reserved ? reserved->kernelTag : VM_KERN_MEMORY_NONE))
++	      && getKernelReserved())
+             {
+-		_kernelTag = IOMemoryTag(kernel_map);
++		reserved->kernelTag = IOMemoryTag(kernel_map);
+             }
+ 
+ 	    if ( (kIOMemoryPersistent & _flags) && !_memRef)
+@@ -2002,9 +2003,13 @@ IOMemoryDescriptorReserved * IOMemoryDescriptor::getKernelReserved( void )
+ {
+     if (!reserved)
+     {
+-        reserved = IONew(IOMemoryDescriptorReserved, 1);
+-        if (reserved)
+-            bzero(reserved, sizeof(IOMemoryDescriptorReserved));
++        IOMemoryDescriptorReserved * fresh = IONew(IOMemoryDescriptorReserved, 1);
++        if (fresh)
++        {
++            bzero(fresh, sizeof(IOMemoryDescriptorReserved));
++            if (!OSCompareAndSwapPtr(NULL, fresh, &reserved))
++                IODelete(fresh, IOMemoryDescriptorReserved, 1);
++        }
+     }
+     return (reserved);
+ }
+@@ -2027,19 +2032,20 @@ uint64_t IOMemoryDescriptor::getPreparationID( void )
+ 
+ void IOMemoryDescriptor::setVMTags(vm_tag_t kernelTag, vm_tag_t userTag)
+ {
+-    _kernelTag = kernelTag;
+-    _userTag   = userTag;
++    if (!getKernelReserved()) return;
++    reserved->kernelTag = kernelTag;
++    reserved->userTag   = userTag;
+ }
+ 
+ vm_tag_t IOMemoryDescriptor::getVMTag(vm_map_t map)
+ {
+     if (vm_kernel_map_is_kernel(map))
+     {
+-         if (VM_KERN_MEMORY_NONE != _kernelTag) return (_kernelTag);
++         if (reserved && (VM_KERN_MEMORY_NONE != reserved->kernelTag)) return (reserved->kernelTag);
+     }
+     else
+     {
+-         if (VM_KERN_MEMORY_NONE != _userTag)   return (_userTag);
++         if (reserved && (VM_KERN_MEMORY_NONE != reserved->userTag))   return (reserved->userTag);
+     }
+     return (IOMemoryTag(map));
+ }
+@@ -2167,12 +2173,13 @@ IOReturn IOGeneralMemoryDescriptor::dmaCommandOperation(DMACommandOps op, void *
+         if (params)
+         {
+ 	    int16_t prior;
+-	    prior = OSAddAtomic16(1, &md->_dmaReferences);
+-	    if (!prior) md->_mapName = NULL;
++	    if (!md->getKernelReserved()) return (kIOReturnNoMemory);
++	    prior = OSAddAtomic16(1, &md->reserved->dmaReferences);
++	    if (!prior) md->reserved->mapName = NULL;
+         }
+         else
+         {
+-            if (md->_dmaReferences) OSAddAtomic16(-1, &md->_dmaReferences);
++            if (md->reserved && md->reserved->dmaReferences) OSAddAtomic16(-1, &md->reserved->dmaReferences);
+             else                    panic("_dmaReferences underflow");
+         }
+     }
+@@ -3047,7 +3054,7 @@ IOReturn IOGeneralMemoryDescriptor::wireVirtual(IODirection forDirection)
+         dataP->fMappedBaseValid = dataP->fMappedBase = 0;
+ 
+         uplFlags |= UPL_SET_IO_WIRE | UPL_SET_LITE;
+-	tag = _kernelTag;
++	tag = (reserved ? reserved->kernelTag : VM_KERN_MEMORY_NONE);
+ 	if (VM_KERN_MEMORY_NONE == tag) tag = IOMemoryTag(kernel_map);
+ 
+         if (kIODirectionPrepareToPhys32 & forDirection)
+@@ -3328,16 +3335,17 @@ void IOMemoryDescriptor::dmaMapRecord(
+     }
+ 
+     if (!command) return;
+-    prior = OSAddAtomic16(1, &_dmaReferences);
++    if (!getKernelReserved()) panic("dmaMapRecord");
++    prior = OSAddAtomic16(1, &reserved->dmaReferences);
+     if (!prior)
+     {
+-	if (alloc && (VM_KERN_MEMORY_NONE != _kernelTag))
++	if (alloc && (VM_KERN_MEMORY_NONE != reserved->kernelTag))
+ 	{
+-	    _mapName  = alloc;
++	    reserved->mapName  = alloc;
+ 	    mapLength = _length;
+-	    kern_allocation_update_subtotal(alloc, _kernelTag, mapLength);
++	    kern_allocation_update_subtotal(alloc, reserved->kernelTag, mapLength);
+ 	}
+-	else _mapName = NULL;
++	else reserved->mapName = NULL;
+     }
+ }
+ 
+@@ -3357,8 +3365,8 @@ IOReturn IOMemoryDescriptor::dmaUnmap(
+     prior = 0;
+     if (command)
+     {
+-	mapName = _mapName;
+-        if (_dmaReferences) prior = OSAddAtomic16(-1, &_dmaReferences);
++	if (reserved) mapName = reserved->mapName;
++        if (reserved && reserved->dmaReferences) prior = OSAddAtomic16(-1, &reserved->dmaReferences);
+         else                panic("_dmaReferences underflow");
+     }
+ 
+@@ -3369,10 +3377,10 @@ IOReturn IOMemoryDescriptor::dmaUnmap(
+     if ((alloc = mapper->fAllocName))
+     {
+         kern_allocation_update_size(alloc, -mapLength);
+-        if ((1 == prior) && mapName && (VM_KERN_MEMORY_NONE != _kernelTag))
++        if ((1 == prior) && mapName && (VM_KERN_MEMORY_NONE != (reserved ? reserved->kernelTag : VM_KERN_MEMORY_NONE)))
+         {
+ 	    mapLength = _length;
+-            kern_allocation_update_subtotal(mapName, _kernelTag, -mapLength);
++            kern_allocation_update_subtotal(mapName, reserved->kernelTag, -mapLength);
+         }
+     }
+ 
+@@ -3547,7 +3555,7 @@ IOReturn IOGeneralMemoryDescriptor::complete(IODirection forDirection)
+             }
+             else
+             {
+-                if (_dmaReferences) panic("complete() while dma active");
++                if (reserved && reserved->dmaReferences) panic("complete() while dma active");
+ 
+                 if (dataP->fMappedBaseValid) {
+                     dmaUnmap(dataP->fMapper, NULL, 0, dataP->fMappedBase, dataP->fMappedLength);
+diff --git a/libkern/conf/files.arm b/libkern/conf/files.arm
+index 28a08b0..e69de29 100644
+--- a/libkern/conf/files.arm
++++ b/libkern/conf/files.arm
+@@ -1,3 +0,0 @@
+-libkern/zlib/arm/inffastS.s			optional zlib
+-libkern/zlib/arm/adler32vec.s		optional zlib
+-
+diff --git a/libkern/crypto/register_crypto.c b/libkern/crypto/register_crypto.c
+index 4f08156..8130c16 100644
+--- a/libkern/crypto/register_crypto.c
++++ b/libkern/crypto/register_crypto.c
+@@ -27,6 +27,7 @@
+  */
+ 
+ 
++#include <stddef.h>
+ #include <libkern/crypto/register_crypto.h>
+ #include <libkern/crypto/crypto_internal.h>
+ 
+@@ -37,7 +38,18 @@ int register_crypto_functions(const crypto_functions_t funcs)
+ 	if(g_crypto_funcs)
+ 		return -1;
+ 
++#if defined(ARM_BOARD_CONFIG_S5L8950X)
++	static struct crypto_functions converted;
++	const uintptr_t *from = (const uintptr_t *)funcs;
++	const size_t ctr = offsetof(struct crypto_functions, ccaes_ctr_crypt) / sizeof(uintptr_t);
++	const size_t chacha = offsetof(struct crypto_functions, ccchacha20poly1305_fns) / sizeof(uintptr_t);
++	uintptr_t *to = (uintptr_t *)&converted;
++	for (size_t i = 0; i < sizeof(converted) / sizeof(uintptr_t); i++)
++		to[i] = (i == ctr || i == chacha) ? 0 : *from++;
++	g_crypto_funcs = &converted;
++#else
+ 	g_crypto_funcs = funcs;
++#endif
+ 	
+ 	return 0;
+ }
+diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def
+index 4eca357..02617e0 100644
+--- a/makedefs/MakeInc.def
++++ b/makedefs/MakeInc.def
+@@ -9,7 +9,7 @@
+ #
+ # Architecture Configuration options
+ #
+-SUPPORTED_ARCH_CONFIGS := X86_64 X86_64H
++SUPPORTED_ARCH_CONFIGS := X86_64 X86_64H ARM
+ 
+ #
+ # Kernel Configuration options
+@@ -22,6 +22,8 @@ SUPPORTED_KERNEL_CONFIGS = RELEASE DEVELOPMENT DEBUG PROFILE KASAN
+ 
+ SUPPORTED_X86_64_MACHINE_CONFIGS = NONE
+ SUPPORTED_X86_64H_MACHINE_CONFIGS = NONE
++SUPPORTED_ARM_MACHINE_CONFIGS = S5L8950X
++MACHINE_FLAGS_ARM_S5L8950X = -DARM_BOARD_CONFIG_S5L8950X
+ 
+ 
+ #
+@@ -188,6 +190,7 @@ endef
+ 
+ ARCH_FLAGS_X86_64	  = -arch x86_64
+ ARCH_FLAGS_X86_64H	  = -arch x86_64h
++ARCH_FLAGS_ARM		  = -arch armv7s
+ 
+ 
+ 
+@@ -243,6 +246,7 @@ CFLAGS_KASANX86_64H = $(CFLAGS_DEVELOPMENTX86_64H)
+ CFLAGS_DEBUGX86_64H = -O0
+ CFLAGS_PROFILEX86_64H = -O2
+ 
++CFLAGS_ARM	= -Darm -DARM -D__ARM__ -DPAGE_SIZE_FIXED -DTARGET_OS_EMBEDDED=1 -fno-strict-aliasing -D__API__=v4
+ CFLAGS_RELEASEARM = -O2
+ CFLAGS_DEVELOPMENTARM = -O2
+ CFLAGS_DEBUGARM = -O0
+@@ -314,6 +318,7 @@ SFLAGS_PROFILE	=
+ 
+ SFLAGS_X86_64	= $(CFLAGS_X86_64)
+ SFLAGS_X86_64H	= $(CFLAGS_X86_64H)
++SFLAGS_ARM	= $(CFLAGS_ARM)
+ 
+ SFLAGS	= $(SFLAGS_GEN) \
+ 		  $($(addsuffix $(CURRENT_MACHINE_CONFIG),MACHINE_FLAGS_$(CURRENT_ARCH_CONFIG)_)) \
+@@ -350,7 +355,7 @@ LDFLAGS_KERNEL_GEN = \
+     -Wl,-sectcreate,"__PLK_LLVM_COV",__llvm_covmap,/dev/null \
+     -Wl,-sectcreate,"__PLK_LINKEDIT",__data,/dev/null \
+ 	-Wl,-sectcreate,__PRELINK_INFO,__info,/dev/null \
+-	-Wl,-new_linker \
++	\
+ 	-Wl,-pagezero_size,0x0 \
+ 	-Wl,-version_load_command \
+ 	-Wl,-function_starts \
+@@ -425,6 +430,11 @@ LDFLAGS_KERNEL_KASANX86_64H = $(LDFLAGS_KERNEL_RELEASEX86_64H)
+ LDFLAGS_KERNEL_PROFILEX86_64H = $(LDFLAGS_KERNEL_RELEASEX86_64H)
+ 
+ 
++LDFLAGS_KERNEL_GENARM = -Wl,-pie -Wl,-static -Wl,-image_base,0x80001000 -Wl,-sectalign,__DATA,__const,0x1000 -Wl,-u,___udivmoddi4
++LDFLAGS_KERNEL_RELEASEARM = $(LDFLAGS_KERNEL_GENARM)
++LDFLAGS_KERNEL_DEVELOPMENTARM = $(LDFLAGS_KERNEL_GENARM) $(LDFLAGS_NOSTRIP_FLAG)
++LDFLAGS_KERNEL_DEBUGARM = $(LDFLAGS_KERNEL_DEVELOPMENTARM)
++
+ LDFLAGS_KERNEL	= $(LDFLAGS_KERNEL_GEN) \
+ 		  $(LDFLAGS_KERNEL_SDK) \
+ 		  $($(addsuffix $(CURRENT_ARCH_CONFIG),ARCH_FLAGS_)) \
+diff --git a/osfmk/arm/asm.h b/osfmk/arm/asm.h
+index f27a876..df730c6 100644
+--- a/osfmk/arm/asm.h
++++ b/osfmk/arm/asm.h
+@@ -233,8 +233,8 @@
+ #define GLUE_LABEL(label, tag) GLUE_LABEL_GUTS(label, tag)
+ 
+ #define LOAD_ADDR(reg, label)                                                                   \
+-	movw	reg, :lower16:(label##$non_lazy_ptr - (GLUE_LABEL(label, __LINE__) + PC_INC)) ; \
+-	movt	reg, :upper16:(label##$non_lazy_ptr - (GLUE_LABEL(label, __LINE__) + PC_INC)) ; \
++	movw	reg, :lower16:(L_##label##$non_lazy_ptr - (GLUE_LABEL(label, __LINE__) + PC_INC)) ; \
++	movt	reg, :upper16:(L_##label##$non_lazy_ptr - (GLUE_LABEL(label, __LINE__) + PC_INC)) ; \
+ GLUE_LABEL(label, __LINE__): ;                                                                  \
+ 	ldr	reg, [pc, reg]
+ 
+@@ -263,7 +263,7 @@ GLUE_LABEL(label, __LINE__): ;
+ #define LOAD_ADDR_GEN_DEF(label)                                   \
+ 	.section __DATA,__nl_symbol_ptr,non_lazy_symbol_pointers ; \
+ 	.align 2 ;                                                 \
+-label##$non_lazy_ptr: ;                                            \
++L_##label##$non_lazy_ptr: ;                                            \
+ 	.indirect_symbol	EXT(label) ;                       \
+ 	.long			0
+ 
+diff --git a/osfmk/arm/caches_asm.s b/osfmk/arm/caches_asm.s
+index b4e6a94..74ea789 100644
+--- a/osfmk/arm/caches_asm.s
++++ b/osfmk/arm/caches_asm.s
+@@ -128,6 +128,12 @@ fmir_loop:
+ 	.globl EXT(clean_mmu_dcache)
+ LEXT(CleanPoC_Dcache)
+ LEXT(clean_mmu_dcache)
++#if defined(APPLESWIFT)
++	dsb
++	mov		r0, #0
++	mcr		p15, 0, r0, c15, c10, 2
++	dsb
++#else
+ #if	!defined(__ARM_L1_WT_CACHE__)
+ 	mov		r0, #0
+ clean_dcacheway:
+@@ -152,6 +158,7 @@ clean_l2dcacheline:
+ 	bic		r0, r0, #1 << (L2_NSET + L2_I7SET)	 // clear set overflow
+ 	adds	r0, r0, #1 << L2_I7WAY				 // increment way
+ 	bcc		clean_l2dcacheway					 // loop
++#endif
+ #endif
+ 	dsb
+ 	bx		lr
+@@ -249,7 +256,12 @@ cleanflush_dcacheline:
+ 	bic		r0, r0, #1 << (MMU_NSET + MMU_I7SET) // clear set overflow
+ 	adds	r0, r0, #1 << MMU_I7WAY				 // increment way
+ 	bcc		cleanflush_dcacheway				 // loop
+-#if __ARM_L2CACHE__
++#if defined(APPLESWIFT)
++	dsb
++	mov		r0, #0
++	mcr		p15, 0, r0, c15, c14, 2
++	dsb
++#elif __ARM_L2CACHE__
+ 	dsb
+ 	mov		r0, #2
+ cleanflush_l2dcacheway:
+diff --git a/osfmk/arm/kpc_arm.c b/osfmk/arm/kpc_arm.c
+index 11a5445..a2c4508 100644
+--- a/osfmk/arm/kpc_arm.c
++++ b/osfmk/arm/kpc_arm.c
+@@ -36,7 +36,7 @@
+ #include <arm/cpu_internal.h>
+ #include <kern/kpc.h>
+ 
+-#ifdef ARMA7
++#if defined(ARMA7) && !defined(APPLESWIFT)
+ /* PMU v2 based implementation for A7 */
+ static uint32_t saved_PMXEVTYPER[MAX_CPUS][KPC_ARM_TOTAL_COUNT];
+ static uint32_t saved_PMCNTENSET[MAX_CPUS];
+diff --git a/osfmk/arm/proc_reg.h b/osfmk/arm/proc_reg.h
+index ca58e18..034ad6a 100644
+--- a/osfmk/arm/proc_reg.h
++++ b/osfmk/arm/proc_reg.h
+@@ -72,7 +72,11 @@
+ 
+ #if defined (ARMA7)
+ #define __ARM_ARCH__    7
++#if defined(APPLESWIFT)
++#define __ARM_SUB_ARCH__ CPU_ARCH_ARMv7s
++#else
+ #define __ARM_SUB_ARCH__ CPU_ARCH_ARMv7k
++#endif
+ #define __ARM_VMSA__    7
+ #define __ARM_VFP__     3
+ #if defined(__XNU_UP__)
+@@ -95,7 +99,12 @@
+ #define __ARM_L1_PTW__	1
+ #define __ARM_DEBUG__   7
+ #define __ARM_USER_PROTECT__    1
++#if defined(APPLESWIFT)
++#define __ARM_TIME__	1
++#define __ARM_PoU_WT_CACHE__	1
++#else
+ #define __ARM_TIME_TIMEBASE_ONLY__	1
++#endif
+ 
+ #elif defined (APPLECYCLONE)
+ #define	__ARM_ARCH__	8
+@@ -305,14 +314,23 @@
+ #if defined (ARMA7)
+ 
+ /* I-Cache */
++#if defined(APPLESWIFT)
++#define MMU_I_CLINE     6
++#else
+ #define MMU_I_CLINE     5               /* cache line size as 1<<MMU_I_CLINE (32) */
++#endif
+ 
+ /* D-Cache */
+ #define MMU_CSIZE       15              /* cache size as 1<<MMU_CSIZE (32K) */
+ #define MMU_CLINE       6               /* cache line size as 1<<MMU_CLINE (64) */
+-#define MMU_NWAY        2               /* set associativity 1<<MMU_NWAY (4) */
+ #define MMU_I7SET       6               /* cp15 c7 set incrementer 1<<MMU_I7SET */
++#if defined(APPLESWIFT)
++#define MMU_NWAY        3
++#define MMU_I7WAY       29
++#else
++#define MMU_NWAY        2               /* set associativity 1<<MMU_NWAY (4) */
+ #define MMU_I7WAY       30              /* cp15 c7 way incrementer 1<<MMU_I7WAY */
++#endif
+ 
+ #define MMU_SWAY        (MMU_CSIZE - MMU_NWAY)  /* set size 1<<MMU_SWAY */
+ #define MMU_NSET        (MMU_SWAY - MMU_CLINE)  /* lines per way 1<<MMU_NSET */
+@@ -571,7 +589,11 @@
+ #define TTBR_SHARED_NOTOUTER			0x00000020	/* Outer not shareable memory atribute */
+ 
+ #if defined (ARMA7)
++#if defined(APPLESWIFT)
++#define	TTBR_SETUP	(TTBR_RGN_WRITEBACK|TTBR_IRGN_WRITEBACK|TTBR_SHARED|TTBR_SHARED_NOTOUTER)
++#else
+ #define	TTBR_SETUP	(TTBR_RGN_WRITEBACK|TTBR_IRGN_WRITEBACK|TTBR_SHARED)
++#endif
+ #else
+ #error processor not supported
+ #endif
+diff --git a/osfmk/arm/start.s b/osfmk/arm/start.s
+index ced8c0d..d998131 100644
+--- a/osfmk/arm/start.s
++++ b/osfmk/arm/start.s
+@@ -320,7 +320,72 @@ join_start:
+ 
+ 	// Cpu specific configuration
+ 
+-#ifdef  ARMA7
++#if defined(APPLESWIFT)
++	mrc		p15, 0, r10, c0, c0, 0
++	bic		r10, r10, #0xf0
++	bic		r10, r10, #0xf0000
++	orr		r10, r10, r10, ROR #16
++	and		r10, r10, #0xff
++	cmp		r10, #0x20
++	beq		Lswift_rev2
++	mrc		p15, 3, r11, c15, c0, 3
++	orr		r11, r11, #0x8000000
++	mcr		p15, 3, r11, c15, c0, 3
++	isb
++	cmp		r10, #0x30
++	blt		Lswift_pre3
++	b		Lswift_common
++Lswift_rev2:
++	mrc		p15, 1, r11, c15, c0, 4
++	orr		r11, r11, #0x200000
++	mcr		p15, 1, r11, c15, c0, 4
++	isb
++	mrc		p15, 3, r11, c15, c0, 3
++	orr		r11, r11, #0x20000
++	mcr		p15, 3, r11, c15, c0, 3
++	isb
++	mrc		p15, 3, r11, c15, c0, 2
++	bic		r11, r11, #0x100
++	mcr		p15, 3, r11, c15, c0, 2
++	isb
++Lswift_pre3:
++	mrc		p15, 4, r11, c15, c0, 4
++	bic		r11, r11, #0xf000
++	mcr		p15, 4, r11, c15, c0, 4
++	isb
++Lswift_common:
++	mrc		p15, 1, r11, c15, c0, 2
++	orr		r11, r11, #0x800
++	mcr		p15, 1, r11, c15, c0, 2
++	isb
++	mrc		p15, 1, r11, c15, c0, 1
++	orr		r11, r11, #1
++	mcr		p15, 1, r11, c15, c0, 1
++	isb
++	mrc		p15, 1, r11, c15, c2, 2
++	orr		r11, r11, #0xe000
++	mcr		p15, 1, r11, c15, c2, 2
++	isb
++	mov		r11, #0xff000000
++	orr		r11, r11, #0xff00
++	orr		r11, r11, #1
++	mcr		p15, 1, r11, c15, c2, 0
++	isb
++	mrc		p15, 1, r11, c15, c0, 1
++	orr		r11, r11, #0x1000000
++	mcr		p15, 1, r11, c15, c0, 1
++	isb
++	mrc		p15, 1, r11, c15, c3, 6
++	orr		r11, r11, #4
++	mcr		p15, 1, r11, c15, c3, 6
++	isb
++	mrc		p15, 1, r11, c15, c0, 3
++	orr		r11, r11, #0x80000
++	orr		r11, r11, #0x1800000
++	orr		r11, r11, #0x80000000
++	mcr		p15, 1, r11, c15, c0, 3
++	isb
++#elif defined(ARMA7)
+ #if	 __ARMA7_SMP__
+ 	mrc		p15, 0, r11, c1, c0, 1
+ 	orr		r11, r11, #(1<<6)						// SMP
+diff --git a/osfmk/chud/arm/chud_arm.c b/osfmk/chud/arm/chud_arm.c
+new file mode 100644
+index 0000000..a0d351c
+--- /dev/null
++++ b/osfmk/chud/arm/chud_arm.c
+@@ -0,0 +1,45 @@
++#include <mach/mach_types.h>
++#include <kern/kalloc.h>
++#include <kern/thread.h>
++#include <kern/timer_call.h>
++#include <string.h>
++
++#include <chud/chud_xnu.h>
++#include <chud/chud_xnu_private.h>
++
++extern void *chudxnu_cpu_alloc(boolean_t);
++extern void chudxnu_cpu_free(void *);
++
++static chudcpu_data_t chudcpu_boot_cpu;
++
++void *
++chudxnu_cpu_alloc(boolean_t boot_processor)
++{
++	chudcpu_data_t *p = boot_processor ? &chudcpu_boot_cpu : (chudcpu_data_t *)kalloc(sizeof(chudcpu_data_t));
++
++	if (p == NULL)
++		return NULL;
++	bzero((char *)p, sizeof(chudcpu_data_t));
++	p->t_deadline = ~0ULL;
++	timer_call_setup(&p->cpu_timer_call, NULL, NULL);
++	return p;
++}
++
++void
++chudxnu_cpu_free(void *cp)
++{
++	if (cp != NULL && cp != (void *)&chudcpu_boot_cpu)
++		kfree(cp, sizeof(chudcpu_data_t));
++}
++
++void
++chudxnu_cpu_signal_handler(void)
++{
++}
++
++kern_return_t
++chudxnu_thread_get_callstack64_kperf(__unused thread_t thread, __unused uint64_t *callstack, mach_msg_type_number_t *count, __unused boolean_t is_user)
++{
++	*count = 0;
++	return KERN_FAILURE;
++}
+diff --git a/osfmk/chud/arm/chud_xnu_private.h b/osfmk/chud/arm/chud_xnu_private.h
+new file mode 100644
+index 0000000..05d778d
+--- /dev/null
++++ b/osfmk/chud/arm/chud_xnu_private.h
+@@ -0,0 +1,24 @@
++#ifndef _ARM_CHUD_XNU_PRIVATE_H_
++#define _ARM_CHUD_XNU_PRIVATE_H_
++
++#include <kern/queue.h>
++#include <kern/timer_call.h>
++
++typedef struct {
++	struct queue_entry req_entry;
++	uint32_t req_type;
++	uint32_t req_code;
++	volatile uint32_t req_sync;
++} chudcpu_signal_request_t;
++
++typedef struct {
++	void					*cpu_chud_fn_tablep;
++	timer_call_data_t		cpu_timer_call;
++	uint64_t				t_deadline;
++	chudxnu_cpu_timer_callback_func_t	cpu_timer_callback_fn;
++	mpqueue_head_t			cpu_request_queue;
++} chudcpu_data_t;
++
++extern void chudxnu_cpu_signal_handler(void);
++
++#endif
+diff --git a/osfmk/conf/files.arm b/osfmk/conf/files.arm
+index d79408f..052973b 100644
+--- a/osfmk/conf/files.arm
++++ b/osfmk/conf/files.arm
+@@ -77,4 +77,5 @@ osfmk/arm/kpc_arm.c		optional kpc
+ osfmk/arm/monotonic_arm.c optional monotonic
+ 
+ # Support for early_random()
+-osfmk/corecrypto/ccn/src/arm/ccn_set.s	standard
++osfmk/corecrypto/ccn/src/ccn_set.c		standard
++osfmk/chud/arm/chud_arm.c	standard
+diff --git a/osfmk/vm/vm_object.h b/osfmk/vm/vm_object.h
+index 1ef5779..d844376 100644
+--- a/osfmk/vm/vm_object.h
++++ b/osfmk/vm/vm_object.h
+@@ -171,7 +171,7 @@ struct vm_object {
+ 	int			ref_count;	/* Number of references */
+ 	unsigned int		resident_page_count;
+ 						/* number of resident pages */
+-	const unsigned int	wired_page_count; /* number of wired pages
++	unsigned int		wired_page_count; /* number of wired pages
+ 						     use VM_OBJECT_WIRED_PAGE_UPDATE macros to update */
+ 	unsigned int		reusable_page_count;
+ 
+diff --git a/pexpert/arm/pe_identify_machine.c b/pexpert/arm/pe_identify_machine.c
+index 63eb892..39e9079 100644
+--- a/pexpert/arm/pe_identify_machine.c
++++ b/pexpert/arm/pe_identify_machine.c
+@@ -282,6 +282,10 @@ static struct tbd_ops    s7002_funcs = {&fleh_fiq_s7002, &s7002_get_decrementer,
+ static struct tbd_ops    s8000_funcs = {NULL, NULL, NULL};
+ #endif /* defined(ARM_BOARD_CLASS_T7000) */
+ 
++#if defined(ARM_BOARD_CLASS_S5L8950X)
++static struct tbd_ops    s5l8950x_funcs = {NULL, NULL, NULL};
++#endif
++
+ #if defined(ARM_BOARD_CLASS_T8002)
+ extern void     fleh_fiq_t8002(void);
+ extern uint32_t	t8002_get_decrementer(void);
+@@ -630,6 +634,14 @@ pe_arm_init_timer(void *args)
+ 		tbd_funcs = &s8000_funcs;
+ 	} else
+ #endif
++#if defined(ARM_BOARD_CLASS_S5L8950X)
++	if (!strcmp(gPESoCDeviceType, "s5l8950x-io")) {
++
++		*(volatile uint32_t *)(timer_base + 0x2010) = 0;
++		*(volatile uint32_t *)(timer_base + 0x2018) = 1;
++		tbd_funcs = &s5l8950x_funcs;
++	} else
++#endif
+ #if defined(ARM_BOARD_CLASS_T8002)
+ 	if (!strcmp(gPESoCDeviceType, "t8002-io") ||
+ 	    !strcmp(gPESoCDeviceType, "t8004-io")) {
+diff --git a/pexpert/pexpert/arm/Makefile b/pexpert/pexpert/arm/Makefile
+index d5b46d1..0299a5d 100644
+--- a/pexpert/pexpert/arm/Makefile
++++ b/pexpert/pexpert/arm/Makefile
+@@ -14,6 +14,7 @@ DATAFILES = \
+ 	PL192_VIC.h \
+ 	protos.h \
+ 	S3cUART.h \
++	S5L8950X.h \
+ 	S7002.h \
+ 	T8002.h
+ 
+diff --git a/pexpert/pexpert/arm/S5L8950X.h b/pexpert/pexpert/arm/S5L8950X.h
+new file mode 100644
+index 0000000..45d3b5a
+--- /dev/null
++++ b/pexpert/pexpert/arm/S5L8950X.h
+@@ -0,0 +1,18 @@
++#ifndef _PEXPERT_ARM_S5L8950X_H
++#define _PEXPERT_ARM_S5L8950X_H
++
++#include <pexpert/arm/AIC.h>
++
++#ifndef	ASSEMBLER
++
++#include <pexpert/arm/S3cUART.h>
++
++#define rPMGR_EVENT_TMR			(*(volatile uint32_t *) (timer_base + 0x00000))
++#define rPMGR_EVENT_TMR_PERIOD		(*(volatile uint32_t *) (timer_base + 0x00004))
++#define rPMGR_EVENT_TMR_CTL		(*(volatile uint32_t *) (timer_base + 0x00008))
++
++#define PMGR_EVENT_TMR_CTL_EN		(1 << 0)
++
++#endif
++
++#endif
+diff --git a/pexpert/pexpert/arm/board_config.h b/pexpert/pexpert/arm/board_config.h
+index a6d930e..2afabfe 100644
+--- a/pexpert/pexpert/arm/board_config.h
++++ b/pexpert/pexpert/arm/board_config.h
+@@ -5,6 +5,17 @@
+ #ifndef _PEXPERT_ARM_BOARD_CONFIG_H
+ #define _PEXPERT_ARM_BOARD_CONFIG_H
+ 
++#ifdef ARM_BOARD_CONFIG_S5L8950X
++#define ARMA7
++#define APPLESWIFT
++#include <pexpert/arm/S5L8950X.h>
++
++#define ARM_BOARD_WFE_TIMEOUT_NS 1000
++#define __ARM_L2CACHE_SIZE_LOG__ 20
++
++#define ARM_BOARD_CLASS_S5L8950X
++#endif
++
+ #ifdef ARM_BOARD_CONFIG_S7002
+ #define ARMA7
+ #define __XNU_UP__
+diff --git a/san/conf/Makefile.arm b/san/conf/Makefile.arm
+new file mode 100644
+index 0000000..606a53c
+--- /dev/null
++++ b/san/conf/Makefile.arm
+@@ -0,0 +1,7 @@
++######################################################################
++#BEGIN  Machine dependent Makefile fragment for arm
++######################################################################
++
++######################################################################
++#END    Machine dependent Makefile fragment for arm
++######################################################################
+diff --git a/san/conf/files.arm b/san/conf/files.arm
+new file mode 100644
+index 0000000..e69de29
+diff --git a/security/mac_base.c b/security/mac_base.c
+index ec5955d..9770b2d 100644
+--- a/security/mac_base.c
++++ b/security/mac_base.c
+@@ -663,6 +663,25 @@ mac_policy_register(struct mac_policy_conf *mpc, mac_policy_handle_t *handlep,
+ 	if (mpc->mpc_ops == NULL)
+ 		panic("policy's OPs field is NULL\n");
+ 
++#if defined(ARM_BOARD_CONFIG_S5L8950X)
++	struct mac_policy_ops *ops = kalloc(sizeof(*ops));
++	if (ops == NULL)
++		return (ENOMEM);
++	*ops = *mpc->mpc_ops;
++	ops->mpo_exc_action_check_exception_send = NULL;
++	ops->mpo_exc_action_label_associate = NULL;
++	ops->mpo_exc_action_label_populate = NULL;
++	ops->mpo_exc_action_label_destroy = NULL;
++	ops->mpo_exc_action_label_init = NULL;
++	ops->mpo_exc_action_label_update = NULL;
++	ops->mpo_skywalk_flow_check_connect = NULL;
++	ops->mpo_skywalk_flow_check_listen = NULL;
++	ops->mpo_socket_check_ioctl = NULL;
++	ops->mpo_proc_notify_exit = NULL;
++	ops->mpo_vnode_check_lookup_preflight = NULL;
++	mpc->mpc_ops = ops;
++#endif
++
+ 	error = 0;
+ 
+ 	if (mac_late) {
+diff --git a/security/mac_policy.h b/security/mac_policy.h
+index eedfeab..dc22320 100644
+--- a/security/mac_policy.h
++++ b/security/mac_policy.h
+@@ -5404,7 +5404,9 @@ typedef int mpo_vnode_check_signature_t(
+ 	struct label *label,
+ 	struct cs_blob *cs_blob,
+ 	unsigned int *cs_flags,
++#if !defined(ARM_BOARD_CONFIG_S5L8950X)
+ 	unsigned int *signer_type,
++#endif
+ 	int flags,
+ 	char **fatal_failure_desc, size_t *fatal_failure_desc_len
+ );
+diff --git a/security/mac_vfs.c b/security/mac_vfs.c
+index 0d55a1c..3e8ae99 100644
+--- a/security/mac_vfs.c
++++ b/security/mac_vfs.c
+@@ -1119,8 +1119,14 @@ mac_vnode_check_signature(struct vnode *vp, struct cs_blob *cs_blob,
+ 		  return 0;
+ #endif
+ 
++#if defined(ARM_BOARD_CONFIG_S5L8950X)
++	 (void)signer_type;
++	 MAC_CHECK(vnode_check_signature, vp, vp->v_label, cs_blob,
++			   cs_flags, flags, &fatal_failure_desc, &fatal_failure_desc_len);
++#else
+ 	 MAC_CHECK(vnode_check_signature, vp, vp->v_label, cs_blob,
+ 			   cs_flags, signer_type, flags, &fatal_failure_desc, &fatal_failure_desc_len);
++#endif
+ 
+ 	 if (fatal_failure_desc_len) {
+ 		  // A fatal code signature validation failure occured, formulate a crash
