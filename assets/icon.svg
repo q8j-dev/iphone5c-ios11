@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#9333ea"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">II</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="264" viewBox="0 0 126 264">
+  <rect width="126" height="264" rx="27" fill="#f5424b"/>
+  <rect x="7" y="7" width="112" height="250" rx="20" fill="#121317"/>
+  <rect x="50" y="24" width="26" height="5" rx="2.5" fill="#4a4d57"/>
+  <rect x="14" y="45" width="98" height="174" fill="#f5424b"/>
+  <path fill="#fff" d="M45 90H59V174H42V112L27 121V103ZM85 90H99V174H82V112L67 121V103Z"/>
+  <circle cx="63" cy="238" r="11.5" fill="none" stroke="#6b6f7b" stroke-width="3"/>
 </svg>

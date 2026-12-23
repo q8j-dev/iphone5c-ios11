@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="assets/icon.svg" height="140" alt="A red iPhone 5c with the number 11 on its screen">
 
 # iOS 11 on the iPhone 5c
 
